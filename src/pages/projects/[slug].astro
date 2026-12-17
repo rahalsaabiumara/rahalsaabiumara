@@ -37,7 +37,7 @@ const pageDescription = project.shortDescription;
 ---
 
 <Layout title={pageTitle} description={pageDescription}>
-  <Navbar />
+  <Navbar mode="project" />
   <main class="project-detail-page">
     <ProjectHero project={project} />
     <ProjectOverview project={project} />
@@ -82,11 +82,11 @@ const pageDescription = project.shortDescription;
   });
 
   // Smooth scroll for anchor links
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  document.querySelectorAll('a[href^="#"]:not(.scroll-nav-link)').forEach(anchor => {
     anchor.addEventListener('click', function (this: HTMLAnchorElement, e: Event) {
       e.preventDefault();
       const targetId = this.getAttribute('href');
-      if (targetId) {
+      if (targetId && targetId.length > 1) {
         const target = document.querySelector(targetId);
         target?.scrollIntoView({ behavior: 'smooth' });
       }

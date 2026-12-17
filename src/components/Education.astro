@@ -1,40 +1,141 @@
 ---
+interface EducationTag {
+  label: string;
+  variant?: 'accent' | 'blue' | 'red';
+}
 
+interface EducationItem {
+  period: string;
+  badge: string;
+  isUpcoming?: boolean;
+  university: string;
+  degree: string;
+  logo: string;
+  logoAlt: string;
+  mainImage?: string;
+  mainImageAlt: string;
+  placeholderLabel?: string;
+  variant: 'ugm' | 'uny';
+  descriptionHtml: string;
+  tags: EducationTag[];
+}
+
+const educations: EducationItem[] = [
+  {
+    period: 'Starts Feb 2027',
+    badge: 'UPCOMING',
+    isUpcoming: true,
+    university: 'Gadjah Mada University',
+    degree: 'Master of Computer Science',
+    logo: '/logo-ugm.png',
+    logoAlt: 'Gadjah Mada University Logo',
+    // mainImage: '/education-ugm.png', // Uncomment or set path once campus photo is ready
+    mainImageAlt: 'Gadjah Mada University — Master of Computer Science',
+    placeholderLabel: 'UPCOMING IN 2027',
+    variant: 'ugm',
+    descriptionHtml:
+      'Commencing graduate studies in <strong>February 2027</strong> at Universitas Gadjah Mada, advancing research and technical expertise in <strong>Computer Science</strong>, <strong>Artificial Intelligence</strong>, and <strong>Intelligent Systems</strong> to develop impactful, research-driven solutions.',
+    tags: [
+      { label: 'FEB 2027', variant: 'accent' },
+      { label: 'COMPUTER SCIENCE', variant: 'accent' },
+      { label: 'ARTIFICIAL INTELLIGENCE' },
+      { label: 'RESEARCH' },
+    ],
+  },
+  {
+    period: '2022 — 2026',
+    badge: 'GPA 3.75 / 4.00',
+    university: 'Yogyakarta State University',
+    degree: 'Bachelor of Information Technology',
+    logo: '/logo-univ.png',
+    logoAlt: 'Yogyakarta State University Logo',
+    mainImage: '/education.png',
+    mainImageAlt: 'Yogyakarta State University — Bachelor of Information Technology',
+    variant: 'uny',
+    descriptionHtml:
+      'Graduated in <strong>2026</strong> with a cumulative GPA of <strong>3.75</strong>, specializing in <strong>Machine Learning</strong>, <strong>Data Analysis</strong>, and <strong>Software Engineering</strong>. Actively built academic and independent projects while engaging in campus tech organizations and national competitions.',
+    tags: [
+      { label: 'GPA 3.75', variant: 'blue' },
+      { label: 'MACHINE LEARNING', variant: 'blue' },
+      { label: 'DATA ANALYSIS', variant: 'blue' },
+      { label: 'SOFTWARE ENGINEERING' },
+    ],
+  },
+];
 ---
 
-<section class="section education" id="education" style="background: var(--color-surface-soft);">
+<section class="section education" id="education">
   <div class="container">
-    <div class="about-grid">
-      <!-- Image Side -->
-      <div class="about-image-wrapper reveal">
-        <div class="about-image">
-          <img src="/education.png" alt="Education" loading="lazy" />
-          <div class="about-image-accent">
-            <span></span>
-            <span></span>
-            <span></span>
+    <div class="section-header">
+      <div class="section-label reveal">ACADEMIC BACKGROUND</div>
+      <h2 class="display-lg reveal reveal-delay-1">EDUCATION</h2>
+    </div>
+
+    <div class="edu-timeline">
+      {educations.map((edu, index) => (
+        <div class={`edu-item edu-item--${edu.variant} reveal${index > 0 ? ' reveal-delay-1' : ''}`}>
+          <div class="edu-dot" aria-hidden="true"></div>
+
+          <div class="edu-meta-row">
+            <span class="edu-period">{edu.period}</span>
+            <span class={`edu-status-pill${edu.isUpcoming ? ' edu-status-pill--upcoming' : ''}`}>
+              {edu.isUpcoming && <span class="edu-status-dot" aria-hidden="true"></span>}
+              {edu.badge}
+            </span>
           </div>
+
+          <article class="edu-card">
+            <div class="edu-media">
+              {edu.mainImage ? (
+                <img src={edu.mainImage} alt={edu.mainImageAlt} loading="lazy" />
+              ) : (
+                <div class="edu-media-placeholder">
+                  <div class="edu-media-grid" aria-hidden="true"></div>
+                  <div class="edu-media-glow" aria-hidden="true"></div>
+                  <img
+                    src={edu.logo}
+                    alt=""
+                    aria-hidden="true"
+                    class="edu-media-watermark"
+                    loading="lazy"
+                  />
+                  <span class="edu-media-caption">{edu.placeholderLabel || edu.period}</span>
+                </div>
+              )}
+              <div class="edu-media-stripe" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+
+            <div class="edu-body">
+              <div class="edu-header">
+                <div class={`edu-logo edu-logo--${edu.variant}`}>
+                  <div class="edu-logo-aura" aria-hidden="true"></div>
+                  <div class="edu-logo-frame">
+                    <img src={edu.logo} alt={edu.logoAlt} loading="lazy" />
+                  </div>
+                </div>
+                <div class="edu-heading">
+                  <h3>{edu.university}</h3>
+                  <div class="edu-degree">{edu.degree}</div>
+                </div>
+              </div>
+
+              <p class="edu-desc" set:html={edu.descriptionHtml} />
+
+              <div class="timeline-tags">
+                {edu.tags.map((tag) => (
+                  <span class={`tag${tag.variant ? ` tag--${tag.variant}` : ''}`}>
+                    {tag.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </article>
         </div>
-        <div class="about-image-border"></div>
-      </div>
-
-      <!-- Text Side -->
-      <div class="about-text">
-        <div class="section-label reveal">ACADEMIC BACKGROUND</div>
-        <h2 class="display-lg reveal reveal-delay-1">EDUCATION</h2>
-
-        <div class="reveal reveal-delay-2" style="display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--color-hairline);">
-          <img src="/logo-univ.png" alt="Yogyakarta State University Logo" style="width: 80px; height: 80px; object-fit: contain;" />
-          <div>
-            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; font-weight: 700; color: var(--color-on-dark); line-height: 1.2;">Yogyakarta State University</h3>
-            <p style="color: var(--color-m-blue-dark); font-weight: 700; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0;">Bachelor of Information Technology</p>
-          </div>
-        </div>
-
-        <p class="about-description reveal reveal-delay-3">
-          A Fresh Graduate of the Information Technology program at Yogyakarta State University (2026) with a cumulative grade point average (GPA) of <strong style="color: var(--color-on-dark); font-weight: 600;">3.75</strong> and focused studies on <strong style="color: var(--color-on-dark); font-weight: 400;">Machine Learning</strong>, <strong style="color: var(--color-on-dark); font-weight: 400;">Data Analysis</strong>, and <strong style="color: var(--color-on-dark); font-weight: 400;">Software Engineering</strong>. Actively developing skills through various academic and independent projects. Actively participates in student organization activities and various competitions.
-        </p>
-      </div>
+      ))}
     </div>
   </div>
 </section>

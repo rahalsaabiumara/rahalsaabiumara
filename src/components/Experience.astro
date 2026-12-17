@@ -1,5 +1,102 @@
 ---
+interface ExperienceTag {
+  label: string;
+  variant?: "accent" | "blue" | "red";
+}
 
+interface ExperienceItem {
+  date: string;
+  role: string;
+  company: string;
+  logo: string;
+  logoAlt: string;
+  variant: "lpp" | "dirgantara" | "hacktiv" | "dicoding" | "infinite";
+  description: string;
+  tags: ExperienceTag[];
+}
+
+const experiences: ExperienceItem[] = [
+  {
+    date: "Aug 2026 — Now",
+    role: "Business Intelligence Developer Intern",
+    company: "PT LPP Agro Nusantara",
+    logo: "/logo%20company/lpp.png",
+    logoAlt: "PT LPP Agro Nusantara Logo",
+    variant: "lpp",
+    description:
+      "Assisting with the development of corporate dashboards and data processing, including system integration, information visualization, web-based application development, feature maintenance, system testing, and the preparation of technical documentation to support the company’s analysis and decision-making needs.",
+    tags: [
+      { label: "REACT.JS", variant: "accent" },
+      { label: "EXCEL", variant: "accent" },
+      { label: "PYTHON", variant: "accent" },
+      { label: "LOOKER" },
+    ],
+  },
+  {
+    date: "Oct 2025 — Dec 2025",
+    role: "Planning & Business Process Management Intern",
+    company: "PT Dirgantara Indonesia",
+    logo: "/logo%20company/dirgantara.jpeg",
+    logoAlt: "PT Dirgantara Indonesia Logo",
+    variant: "dirgantara",
+    description:
+      "Developed an internal company dashboard project for monitoring and visualizing data related to planning management and business processes. Contributed to system requirements analysis, interface design, and the implementation of a web-based dashboard. Collaborated directly with internal teams to ensure that the developed solutions met the company’s operational needs.",
+    tags: [
+      { label: "LARAVEL", variant: "accent" },
+      { label: "PHP", variant: "accent" },
+      { label: "POSTGRESQL", variant: "accent" },
+      { label: "DOCKER" },
+    ],
+  },
+  {
+    date: "Dec 2024 — May 2025",
+    role: "Samsung Innovation Campus Participant",
+    company: "Hacktiv8",
+    logo: "/logo%20company/hacktiv.png",
+    logoAlt: "Hacktiv8 Logo",
+    variant: "hacktiv",
+    description:
+      "Focusing on the development of Artificial Intelligence (AI) and the Internet of Things (IoT). Studied the integration of AI systems with IoT hardware to develop smart technology solutions. Made it to the finals (Top 20) in the program’s national-level competition.",
+    tags: [
+      { label: "ARDUINO", variant: "blue" },
+      { label: "IoT", variant: "blue" },
+      { label: "PYTHON", variant: "blue" },
+      { label: "DOCKER" },
+    ],
+  },
+  {
+    date: "Sep 2024 — Jan 2025",
+    role: "Bangkit Academy - Machine Learning Cohort",
+    company: "Dicoding Indonesia",
+    logo: "/logo%20company/dicoding.jpg",
+    logoAlt: "Dicoding Indonesia Logo",
+    variant: "dicoding",
+    description:
+      "Focused on the Machine Learning track: intensively studied ML algorithms, deep learning, computer vision, and NLP. Complete a machine learning-based capstone project as the program’s final assignment. Collaborate in cross-disciplinary teams (ML, Android, Cloud) to develop technology-based solutions.",
+    tags: [
+      { label: "PYTHON", variant: "red" },
+      { label: "PANDAS", variant: "red" },
+      { label: "TENSORFLOW", variant: "red" },
+      { label: "EXCEL" },
+    ],
+  },
+  {
+    date: "Dec 2022 — May 2023",
+    role: "Information and Technology Division",
+    company: "UKM Rekayasa Teknologi UNY",
+    logo: "/logo%20company/infinite.jpg",
+    logoAlt: "UKM Rekayasa Teknologi UNY Logo",
+    variant: "infinite",
+    description:
+      "Active role as a member of the hacker division, focusing on training and developing coding skills for organization members. Contributed to organizing basic to intermediate programming training sessions for new students. Developed problem-solving skills and teamwork within the campus tech community",
+    tags: [
+      { label: "HTML/CSS" },
+      { label: "JAVASCRIPT" },
+      { label: "PHP" },
+      { label: "WORDPRESS" },
+    ],
+  },
+];
 ---
 
 <section class="section experience" id="experience">
@@ -10,120 +107,34 @@
     </div>
 
     <div class="timeline">
-      <!-- Experience 1 -->
-      <div class="timeline-item reveal">
-        <div class="timeline-dot"></div>
-        <div class="timeline-date">Aug 2026 — Now</div>
-        <div class="timeline-card">
-          <h3>Web BI Developer Intern</h3>
-          <div class="timeline-company">PT LPP Agro Nusantara</div>
-          <p>
-            Assisting with the development of corporate dashboards and data
-            processing, including system integration, information visualization,
-            web-based application development, feature maintenance, system
-            testing, and the preparation of technical documentation to support
-            the company’s analysis and decision-making needs.
-          </p>
-          <div class="timeline-tags">
-            <span class="tag tag--accent">REACT.JS</span>
-            <span class="tag tag--accent">EXCEL</span>
-            <span class="tag tag--accent">PYTHON</span>
-            <span class="tag">LOOKER</span>
+      {experiences.map((exp) => (
+        <div class={`timeline-item timeline-item--${exp.variant} reveal`}>
+          <div class="timeline-dot"></div>
+          <div class="timeline-date">{exp.date}</div>
+          <div class="timeline-card">
+            <div class="timeline-card-header">
+              <div class={`timeline-logo timeline-logo--${exp.variant}`}>
+                <div class="timeline-logo-aura" aria-hidden="true"></div>
+                <div class="timeline-logo-frame">
+                  <img src={exp.logo} alt={exp.logoAlt} loading="lazy" />
+                </div>
+              </div>
+              <div class="timeline-heading">
+                <h3>{exp.role}</h3>
+                <div class="timeline-company">{exp.company}</div>
+              </div>
+            </div>
+            <p>{exp.description}</p>
+            <div class="timeline-tags">
+              {exp.tags.map((tag) => (
+                <span class={`tag${tag.variant ? ` tag--${tag.variant}` : ""}`}>
+                  {tag.label}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-     
-      <!-- Experience 1 -->
-      <div class="timeline-item reveal">
-        <div class="timeline-dot"></div>
-        <div class="timeline-date">Oct 2025 — Dec 2025</div>
-        <div class="timeline-card">
-          <h3>Planning & Business Process Management Intern</h3>
-          <div class="timeline-company">PT Dirgantara Indonesia</div>
-          <p>
-            Developed an internal company dashboard project for monitoring and
-            visualizing data related to planning management and business
-            processes. Contributed to system requirements analysis, interface
-            design, and the implementation of a web-based dashboard.
-            Collaborated directly with internal teams to ensure that the
-            developed solutions met the company’s operational needs.
-          </p>
-          <div class="timeline-tags">
-            <span class="tag tag--accent">LARAVEL</span>
-            <span class="tag tag--accent">PHP</span>
-            <span class="tag tag--accent">POSTGRESQL</span>
-            <span class="tag">DOCKER</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Experience 2 -->
-      <div class="timeline-item reveal">
-        <div class="timeline-dot"></div>
-        <div class="timeline-date">Dec 2024 — May 2025</div>
-        <div class="timeline-card">
-          <h3>Samsung Innovation Campus Participant</h3>
-          <div class="timeline-company">Hacktiv8</div>
-          <p>
-            Focusing on the development of Artificial Intelligence (AI) and the
-            Internet of Things (IoT). Studied the integration of AI systems with
-            IoT hardware to develop smart technology solutions. Made it to the
-            finals (Top 20) in the program’s national-level competition.
-          </p>
-          <div class="timeline-tags">
-            <span class="tag tag--blue">ARDUINO</span>
-            <span class="tag tag--blue">IoT</span>
-            <span class="tag tag--blue">PYTHON</span>
-            <span class="tag">DOCKER</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Experience 3 -->
-      <div class="timeline-item reveal">
-        <div class="timeline-dot"></div>
-        <div class="timeline-date">Sep 2024 — Jan 2025</div>
-        <div class="timeline-card">
-          <h3>Bangkit Academy - Machine Learning Cohort</h3>
-          <div class="timeline-company">Dicoding Indonesia</div>
-          <p>
-            Focused on the Machine Learning track: intensively studied ML
-            algorithms, deep learning, computer vision, and NLP. Complete a
-            machine learning-based capstone project as the program’s final
-            assignment. Collaborate in cross-disciplinary teams (ML, Android,
-            Cloud) to develop technology-based solutions.
-          </p>
-          <div class="timeline-tags">
-            <span class="tag tag--red">PYTHON</span>
-            <span class="tag tag--red">PANDAS</span>
-            <span class="tag tag--red">TENSORFLOW</span>
-            <span class="tag">EXCEL</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Experience 4 -->
-      <div class="timeline-item reveal">
-        <div class="timeline-dot"></div>
-        <div class="timeline-date">Dec 2022 — May 2023</div>
-        <div class="timeline-card">
-          <h3>Information and Technology Division</h3>
-          <div class="timeline-company">UKM Rekayasa Teknologi UNY</div>
-          <p>
-            Active role as a member of the hacker division, focusing on training
-            and developing coding skills for organization members. Contributed
-            to organizing basic to intermediate programming training sessions
-            for new students. Developed problem-solving skills and teamwork
-            within the campus tech community
-          </p>
-          <div class="timeline-tags">
-            <span class="tag">HTML/CSS</span>
-            <span class="tag">JAVASCRIPT</span>
-            <span class="tag">PHP</span>
-            <span class="tag">WORDPRESS</span>
-          </div>
-        </div>
-      </div>
+      ))}
     </div>
   </div>
 </section>

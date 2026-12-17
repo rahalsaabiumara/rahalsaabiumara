@@ -1,0 +1,938 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+
+export interface CertificateItem {
+  id: string;
+  title: string;
+  fileName: string;
+  category: string;
+  mimeType: string;
+  isPdf: boolean;
+  thumbnailUrl: string;
+  imageUrl: string;
+  previewUrl: string;
+  viewUrl: string;
+  updatedAt: string;
+  sizeBytes?: number;
+}
+
+const API_URL =
+  import.meta.env.PUBLIC_CERTIFICATES_API_URL ||
+  'https://script.google.com/macros/s/AKfycbz8r_n8aa6GG2NIhXju3J4jJnoSbKE0eZqgeqB1JWFL4UBkdBIGp6_EqUkH3_Aesw9n/exec';
+
+const CATEGORY_PRIORITY = [
+  'Kompetensi BNSP',
+  'TOEFL ITP',
+  'Kompetisi',
+  'Kegiatan',
+  'Pelatihan AI dan Machine Learning',
+  'Pelatihan Cloud Database',
+  'Pelatihan Pemrograman',
+];
+
+function sortCategories(categories: string[]): string[] {
+  return [...categories].sort((a, b) => {
+    const ia = CATEGORY_PRIORITY.indexOf(a);
+    const ib = CATEGORY_PRIORITY.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+}
+
+function getCategoryTheme(category: string): string {
+  const lower = category.toLowerCase();
+  if (lower.includes('bnsp')) return 'gold';
+  if (lower.includes('toefl')) return 'cyan';
+  if (lower.includes('kompetisi')) return 'red';
+  if (lower.includes('kegiatan')) return 'emerald';
+  if (lower.includes('cloud') || lower.includes('database')) return 'teal';
+  if (lower.includes('pemrograman')) return 'indigo';
+  return 'blue';
+}
+
+function formatMonthYear(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
+let initialCertificates: CertificateItem[] = [];
+let initialCategories: string[] = [];
+
+try {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  const res = await fetch(API_URL, { signal: controller.signal });
+  clearTimeout(timeout);
+  if (res.ok) {
+    const data = await res.json();
+    if (data && data.ok && Array.isArray(data.certificates)) {
+      initialCertificates = data.certificates;
+      const uniqueCats = Array.from(
+        new Set(initialCertificates.map((c: CertificateItem) => c.category || 'General'))
+      ) as string[];
+      initialCategories = sortCategories(uniqueCats);
+    }
+  }
+} catch {
+  // Client-side script will fetch live data if build-time fetch is unavailable
+}
+
+const categoryCounts = initialCategories.map((cat) => ({
+  name: cat,
+  theme: getCategoryTheme(cat),
+  count: initialCertificates.filter((c) => (c.category || 'General') === cat).length,
+}));
+---
+
+<Layout
+  title="All Certifications — Rahalsa Abi Umara"
+  description="Browse and preview all verified certifications, BNSP competencies, TOEFL ITP, competitions, and professional training completed by Rahalsa Abi Umara."
+>
+  <Navbar mode="certifications" />
+
+  <main class="cert-archive-page">
+    <!-- Hero Header -->
+    <section class="cert-archive-hero" id="cert-hero">
+      <div class="hero-bg">
+        <div class="hero-grid"></div>
+        <div class="hero-glow hero-glow--blue"></div>
+        <div class="hero-glow hero-glow--red"></div>
+      </div>
+
+      <div class="container cert-archive-hero-content">
+        <nav class="pd-breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span class="pd-breadcrumb-sep">/</span>
+          <a href="/#certifications">Certifications</a>
+          <span class="pd-breadcrumb-sep">/</span>
+          <span style="color: var(--color-on-dark);">All Certificates</span>
+        </nav>
+
+        <div class="cert-archive-hero-grid">
+          <div class="cert-archive-hero-text">
+            <div class="section-label">VERIFIED CREDENTIALS ARCHIVE</div>
+            <h1 class="display-lg cert-archive-title">
+              ALL <span class="cert-archive-title-accent">CERTIFICATES</span>
+            </h1>
+            <div class="m-stripe m-stripe--medium" style="margin: var(--space-lg) 0;">
+              <span></span><span></span><span></span>
+            </div>
+            <p class="cert-archive-lead">
+              Explore and preview every competency certificate, competition award, language test score, and specialized training credential directly inside the dashboard — synced live with Google Drive.
+            </p>
+          </div>
+
+          <div class="cert-archive-stats">
+            <div class="cert-stat-card">
+              <span class="cert-stat-value" id="cert-stat-total">
+                {initialCertificates.length || '—'}
+              </span>
+              <span class="cert-stat-label">TOTAL CERTIFICATES</span>
+            </div>
+            <div class="cert-stat-card">
+              <span class="cert-stat-value" id="cert-stat-categories">
+                {initialCategories.length || '—'}
+              </span>
+              <span class="cert-stat-label">CATEGORIES</span>
+            </div>
+            <div class="cert-stat-card cert-stat-card--accent">
+              <span class="cert-stat-value cert-stat-value--live">
+                <span class="cert-live-dot" aria-hidden="true"></span>
+                LIVE
+              </span>
+              <span class="cert-stat-label">DRIVE SYNCED</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gallery & Interactive Controls -->
+    <section class="section cert-archive-gallery-section" id="cert-gallery">
+      <div class="container">
+        <!-- Search, Sort, Sync Toolbar -->
+        <div class="cert-toolbar">
+          <div class="cert-search-wrap">
+            <svg class="cert-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input
+              type="search"
+              id="cert-search"
+              class="cert-search-input"
+              placeholder="Search certificates by title or category..."
+              autocomplete="off"
+              aria-label="Search certificates"
+            />
+            <button type="button" id="cert-search-clear" class="cert-search-clear" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="cert-toolbar-actions">
+            <div class="cert-sort-wrap">
+              <label for="cert-sort" class="cert-sort-label">SORT</label>
+              <select id="cert-sort" class="cert-sort-select" aria-label="Sort certificates">
+                <option value="newest">Newest First</option>
+                <option value="az">Title A — Z</option>
+                <option value="za">Title Z — A</option>
+                <option value="category">By Category</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              id="cert-refresh-btn"
+              class="cert-refresh-btn"
+              title="Sync latest certificates from Google Drive"
+              aria-label="Sync latest certificates from Google Drive"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <path d="M21 3v6h-6"></path>
+              </svg>
+              <span>SYNC</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div class="cert-filter-bar" id="cert-filter-bar" role="tablist" aria-label="Filter certificates by category">
+          <button
+            type="button"
+            class="cert-filter-chip is-active"
+            data-category="all"
+            role="tab"
+            aria-selected="true"
+          >
+            <span>All</span>
+            <span class="cert-filter-count">{initialCertificates.length}</span>
+          </button>
+          {categoryCounts.map((cat) => (
+            <button
+              type="button"
+              class={`cert-filter-chip cert-theme--${cat.theme}`}
+              data-category={cat.name}
+              role="tab"
+              aria-selected="false"
+            >
+              <span class="cert-filter-dot" aria-hidden="true"></span>
+              <span>{cat.name}</span>
+              <span class="cert-filter-count">{cat.count}</span>
+            </button>
+          ))}
+        </div>
+
+        <!-- Results Status Bar -->
+        <div class="cert-status-row">
+          <p class="cert-results-count" id="cert-results-count">
+            Showing <strong>{initialCertificates.length}</strong> of <strong>{initialCertificates.length}</strong> certificates
+          </p>
+          <span class="cert-sync-status" id="cert-sync-status" aria-live="polite">
+            {initialCertificates.length > 0 ? 'Click any certificate to inspect' : 'Loading certificates from Google Drive...'}
+          </span>
+        </div>
+
+        <!-- Certificates Grid -->
+        <div class="cert-archive-grid" id="cert-archive-grid">
+          {initialCertificates.length > 0 ? (
+            initialCertificates.map((cert, index) => {
+              const theme = getCategoryTheme(cert.category || 'General');
+              const dateLabel = formatMonthYear(cert.updatedAt);
+              return (
+                <article
+                  class={`cert-archive-card cert-theme--${theme}`}
+                  data-id={cert.id}
+                  data-index={index}
+                  tabindex="0"
+                  role="button"
+                  aria-label={`Preview certificate: ${cert.title}`}
+                >
+                  <div class="cert-card-thumb">
+                    <img
+                      src={cert.thumbnailUrl}
+                      alt={cert.title}
+                      loading="lazy"
+                      referrerpolicy="no-referrer"
+                      onerror="this.closest('.cert-card-thumb').classList.add('is-fallback'); this.remove();"
+                    />
+                    <div class="cert-thumb-fallback" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="9" r="6"></circle>
+                        <path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"></path>
+                      </svg>
+                      <span>{cert.isPdf ? 'PDF DOCUMENT' : 'CERTIFICATE'}</span>
+                    </div>
+                    <span class={`cert-format-pill ${cert.isPdf ? 'cert-format-pill--pdf' : 'cert-format-pill--img'}`}>
+                      {cert.isPdf ? 'PDF' : 'IMG'}
+                    </span>
+                    <div class="cert-thumb-overlay" aria-hidden="true">
+                      <span class="cert-preview-pill">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+                          <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        PREVIEW
+                      </span>
+                    </div>
+                  </div>
+                  <div class="cert-card-body">
+                    <div class="cert-card-meta">
+                      <span class="cert-card-cat">
+                        <span class="cert-card-cat-dot" aria-hidden="true"></span>
+                        {cert.category || 'General'}
+                      </span>
+                      {dateLabel && <span class="cert-card-date">{dateLabel}</span>}
+                    </div>
+                    <h2 class="cert-card-title">{cert.title}</h2>
+                    <div class="cert-card-footer">
+                      <span class="cert-card-cta">
+                        Inspect Credential
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M5 12h14"></path>
+                          <path d="m12 5 7 7-7 7"></path>
+                        </svg>
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          ) : (
+            Array.from({ length: 6 }).map(() => (
+              <div class="cert-skeleton-card" aria-hidden="true">
+                <div class="cert-skeleton-thumb"></div>
+                <div class="cert-skeleton-body">
+                  <div class="cert-skeleton-line cert-skeleton-line--sm"></div>
+                  <div class="cert-skeleton-line cert-skeleton-line--lg"></div>
+                  <div class="cert-skeleton-line cert-skeleton-line--md"></div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <!-- Empty State -->
+        <div class="cert-empty-state" id="cert-empty-state" hidden>
+          <div class="cert-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+              <path d="M8 11h6"></path>
+            </svg>
+          </div>
+          <h3>No matching certificates found</h3>
+          <p>Try adjusting your search keywords or switching back to all categories.</p>
+          <button type="button" id="cert-reset-filters" class="btn btn-secondary">
+            RESET FILTERS
+          </button>
+        </div>
+
+        <!-- Bottom Back Navigation -->
+        <div class="cert-archive-back-row">
+          <a href="/#certifications" class="pd-nav-back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5"></path>
+              <path d="m12 19-7-7 7-7"></path>
+            </svg>
+            BACK TO PORTFOLIO
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-Screen Interactive Preview Modal (PDF & HD Image) -->
+  <div
+    class="cert-modal"
+    id="cert-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cert-modal-title"
+    hidden
+  >
+    <div class="cert-modal-backdrop" id="cert-modal-backdrop"></div>
+
+    <div class="cert-modal-shell">
+      <header class="cert-modal-header">
+        <div class="cert-modal-title-group">
+          <div class="cert-modal-badges">
+            <span class="cert-modal-category" id="cert-modal-category">Category</span>
+            <span class="cert-modal-format" id="cert-modal-format">PDF</span>
+            <span class="cert-modal-counter" id="cert-modal-counter">1 / 48</span>
+          </div>
+          <h2 class="cert-modal-title" id="cert-modal-title">Certificate Preview</h2>
+        </div>
+
+        <div class="cert-modal-actions">
+          <a
+            href="#"
+            id="cert-modal-external"
+            class="cert-modal-btn cert-modal-btn--ghost"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open original file"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span>Original</span>
+          </a>
+
+          <button type="button" id="cert-modal-close" class="cert-modal-btn cert-modal-btn--close" aria-label="Close preview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="cert-modal-stage">
+        <button type="button" id="cert-modal-prev" class="cert-modal-nav cert-modal-nav--prev" aria-label="Previous certificate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+
+        <div class="cert-modal-viewer" id="cert-modal-viewer">
+          <div class="cert-modal-loader" id="cert-modal-loader" aria-hidden="true">
+            <span class="cert-spinner"></span>
+            <span>Loading preview...</span>
+          </div>
+          <iframe
+            id="cert-modal-iframe"
+            class="cert-modal-iframe"
+            title="Certificate Document Preview"
+            allow="autoplay"
+            hidden
+          ></iframe>
+          <img
+            id="cert-modal-img"
+            class="cert-modal-img"
+            alt=""
+            referrerpolicy="no-referrer"
+            hidden
+          />
+        </div>
+
+        <button type="button" id="cert-modal-next" class="cert-modal-nav cert-modal-nav--next" aria-label="Next certificate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <footer class="cert-modal-footer">
+        <span class="cert-modal-hint">Use <kbd>←</kbd> <kbd>→</kbd> to navigate · <kbd>Esc</kbd> to close</span>
+        <span class="cert-modal-filename" id="cert-modal-filename"></span>
+      </footer>
+    </div>
+  </div>
+
+  <Footer />
+</Layout>
+
+<script define:vars={{ API_URL, initialCertificates, CATEGORY_PRIORITY }}>
+  (() => {
+    const STORAGE_KEY = 'rahalsa_certs_cache_v1';
+    const STORAGE_TTL_MS = 5 * 60 * 1000;
+
+    let allCerts = Array.isArray(initialCertificates) ? [...initialCertificates] : [];
+    let filteredCerts = [...allCerts];
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let sortMode = 'newest';
+    let modalIndex = -1;
+    let lastFocusedEl = null;
+
+    const gridEl = document.getElementById('cert-archive-grid');
+    const filterBarEl = document.getElementById('cert-filter-bar');
+    const searchInput = document.getElementById('cert-search');
+    const searchClearBtn = document.getElementById('cert-search-clear');
+    const sortSelect = document.getElementById('cert-sort');
+    const refreshBtn = document.getElementById('cert-refresh-btn');
+    const resultsCountEl = document.getElementById('cert-results-count');
+    const syncStatusEl = document.getElementById('cert-sync-status');
+    const emptyStateEl = document.getElementById('cert-empty-state');
+    const resetFiltersBtn = document.getElementById('cert-reset-filters');
+    const statTotalEl = document.getElementById('cert-stat-total');
+    const statCategoriesEl = document.getElementById('cert-stat-categories');
+
+    const modalEl = document.getElementById('cert-modal');
+    const modalBackdrop = document.getElementById('cert-modal-backdrop');
+    const modalCloseBtn = document.getElementById('cert-modal-close');
+    const modalPrevBtn = document.getElementById('cert-modal-prev');
+    const modalNextBtn = document.getElementById('cert-modal-next');
+    const modalTitleEl = document.getElementById('cert-modal-title');
+    const modalCategoryEl = document.getElementById('cert-modal-category');
+    const modalFormatEl = document.getElementById('cert-modal-format');
+    const modalCounterEl = document.getElementById('cert-modal-counter');
+    const modalFilenameEl = document.getElementById('cert-modal-filename');
+    const modalExternalEl = document.getElementById('cert-modal-external');
+    const modalLoaderEl = document.getElementById('cert-modal-loader');
+    const modalIframeEl = document.getElementById('cert-modal-iframe');
+    const modalImgEl = document.getElementById('cert-modal-img');
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sortCategories(categories) {
+      return [...categories].sort((a, b) => {
+        const ia = CATEGORY_PRIORITY.indexOf(a);
+        const ib = CATEGORY_PRIORITY.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.localeCompare(b);
+      });
+    }
+
+    function getCategoryTheme(category) {
+      const lower = String(category || '').toLowerCase();
+      if (lower.includes('bnsp')) return 'gold';
+      if (lower.includes('toefl')) return 'cyan';
+      if (lower.includes('kompetisi')) return 'red';
+      if (lower.includes('kegiatan')) return 'emerald';
+      if (lower.includes('cloud') || lower.includes('database')) return 'teal';
+      if (lower.includes('pemrograman')) return 'indigo';
+      return 'blue';
+    }
+
+    function formatMonthYear(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    }
+
+    function updateStats() {
+      const cats = Array.from(new Set(allCerts.map((c) => c.category || 'General')));
+      if (statTotalEl) statTotalEl.textContent = String(allCerts.length);
+      if (statCategoriesEl) statCategoriesEl.textContent = String(cats.length);
+    }
+
+    function renderFilterChips() {
+      if (!filterBarEl) return;
+      const cats = sortCategories(Array.from(new Set(allCerts.map((c) => c.category || 'General'))));
+      if (activeCategory !== 'all' && !cats.includes(activeCategory)) {
+        activeCategory = 'all';
+      }
+
+      const chips = [
+        `<button type="button" class="cert-filter-chip${activeCategory === 'all' ? ' is-active' : ''}" data-category="all" role="tab" aria-selected="${activeCategory === 'all'}">
+          <span>All</span>
+          <span class="cert-filter-count">${allCerts.length}</span>
+        </button>`,
+        ...cats.map((cat) => {
+          const count = allCerts.filter((c) => (c.category || 'General') === cat).length;
+          const theme = getCategoryTheme(cat);
+          const isActive = activeCategory === cat;
+          return `<button type="button" class="cert-filter-chip cert-theme--${theme}${isActive ? ' is-active' : ''}" data-category="${escapeHtml(cat)}" role="tab" aria-selected="${isActive}">
+            <span class="cert-filter-dot" aria-hidden="true"></span>
+            <span>${escapeHtml(cat)}</span>
+            <span class="cert-filter-count">${count}</span>
+          </button>`;
+        }),
+      ];
+
+      filterBarEl.innerHTML = chips.join('');
+    }
+
+    function applyFilterAndSort() {
+      const q = searchQuery.trim().toLowerCase();
+
+      filteredCerts = allCerts.filter((cert) => {
+        const matchesCat = activeCategory === 'all' || (cert.category || 'General') === activeCategory;
+        if (!matchesCat) return false;
+        if (!q) return true;
+        return (
+          String(cert.title || '').toLowerCase().includes(q) ||
+          String(cert.category || '').toLowerCase().includes(q) ||
+          String(cert.fileName || '').toLowerCase().includes(q)
+        );
+      });
+
+      filteredCerts.sort((a, b) => {
+        if (sortMode === 'az') return String(a.title).localeCompare(String(b.title));
+        if (sortMode === 'za') return String(b.title).localeCompare(String(a.title));
+        if (sortMode === 'category') {
+          const cats = sortCategories([a.category || 'General', b.category || 'General']);
+          if ((a.category || 'General') !== (b.category || 'General')) {
+            return cats[0] === (a.category || 'General') ? -1 : 1;
+          }
+          return String(a.title).localeCompare(String(b.title));
+        }
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      });
+
+      renderGrid();
+    }
+
+    function renderGrid() {
+      if (!gridEl) return;
+
+      if (resultsCountEl) {
+        resultsCountEl.innerHTML = `Showing <strong>${filteredCerts.length}</strong> of <strong>${allCerts.length}</strong> certificates`;
+      }
+
+      if (filteredCerts.length === 0) {
+        gridEl.innerHTML = '';
+        if (emptyStateEl) emptyStateEl.hidden = allCerts.length === 0;
+        return;
+      }
+
+      if (emptyStateEl) emptyStateEl.hidden = true;
+
+      gridEl.innerHTML = filteredCerts
+        .map((cert, index) => {
+          const theme = getCategoryTheme(cert.category || 'General');
+          const dateLabel = formatMonthYear(cert.updatedAt);
+          return `
+            <article
+              class="cert-archive-card cert-theme--${theme}"
+              data-id="${escapeHtml(cert.id)}"
+              data-index="${index}"
+              tabindex="0"
+              role="button"
+              aria-label="Preview certificate: ${escapeHtml(cert.title)}"
+            >
+              <div class="cert-card-thumb">
+                <img
+                  src="${escapeHtml(cert.thumbnailUrl)}"
+                  alt="${escapeHtml(cert.title)}"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                  onerror="this.closest('.cert-card-thumb').classList.add('is-fallback'); this.remove();"
+                />
+                <div class="cert-thumb-fallback" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="9" r="6"></circle>
+                    <path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"></path>
+                  </svg>
+                  <span>${cert.isPdf ? 'PDF DOCUMENT' : 'CERTIFICATE'}</span>
+                </div>
+                <span class="cert-format-pill ${cert.isPdf ? 'cert-format-pill--pdf' : 'cert-format-pill--img'}">
+                  ${cert.isPdf ? 'PDF' : 'IMG'}
+                </span>
+                <div class="cert-thumb-overlay" aria-hidden="true">
+                  <span class="cert-preview-pill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    PREVIEW
+                  </span>
+                </div>
+              </div>
+              <div class="cert-card-body">
+                <div class="cert-card-meta">
+                  <span class="cert-card-cat">
+                    <span class="cert-card-cat-dot" aria-hidden="true"></span>
+                    ${escapeHtml(cert.category || 'General')}
+                  </span>
+                  ${dateLabel ? `<span class="cert-card-date">${escapeHtml(dateLabel)}</span>` : ''}
+                </div>
+                <h2 class="cert-card-title">${escapeHtml(cert.title)}</h2>
+                <div class="cert-card-footer">
+                  <span class="cert-card-cta">
+                    Inspect Credential
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 12h14"></path>
+                      <path d="m12 5 7 7-7 7"></path>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function showLoader(show) {
+      if (modalLoaderEl) modalLoaderEl.hidden = !show;
+    }
+
+    function openModal(index) {
+      if (!modalEl || index < 0 || index >= filteredCerts.length) return;
+      const wasClosed = modalEl.hidden;
+      if (wasClosed) {
+        lastFocusedEl = document.activeElement;
+      }
+
+      modalIndex = index;
+      const cert = filteredCerts[index];
+
+      if (modalTitleEl) modalTitleEl.textContent = cert.title;
+      if (modalCategoryEl) {
+        modalCategoryEl.textContent = cert.category || 'General';
+        modalCategoryEl.className = `cert-modal-category cert-theme--${getCategoryTheme(cert.category || 'General')}`;
+      }
+      if (modalFormatEl) modalFormatEl.textContent = cert.isPdf ? 'PDF' : 'IMAGE';
+      if (modalCounterEl) modalCounterEl.textContent = `${index + 1} / ${filteredCerts.length}`;
+      if (modalFilenameEl) modalFilenameEl.textContent = cert.fileName || '';
+      if (modalExternalEl) modalExternalEl.href = cert.viewUrl || cert.previewUrl;
+
+      if (modalPrevBtn) modalPrevBtn.disabled = filteredCerts.length <= 1;
+      if (modalNextBtn) modalNextBtn.disabled = filteredCerts.length <= 1;
+
+      showLoader(true);
+
+      if (cert.isPdf) {
+        if (modalImgEl) {
+          modalImgEl.hidden = true;
+          modalImgEl.removeAttribute('src');
+        }
+        if (modalIframeEl) {
+          modalIframeEl.hidden = false;
+          modalIframeEl.onload = () => showLoader(false);
+          modalIframeEl.src = cert.previewUrl;
+        }
+      } else {
+        if (modalIframeEl) {
+          modalIframeEl.hidden = true;
+          modalIframeEl.src = 'about:blank';
+        }
+        if (modalImgEl) {
+          modalImgEl.hidden = false;
+          modalImgEl.alt = cert.title;
+          modalImgEl.onload = () => showLoader(false);
+          modalImgEl.onerror = () => {
+            modalImgEl.hidden = true;
+            if (modalIframeEl) {
+              modalIframeEl.hidden = false;
+              modalIframeEl.onload = () => showLoader(false);
+              modalIframeEl.src = cert.previewUrl;
+            }
+          };
+          modalImgEl.src = cert.imageUrl || cert.thumbnailUrl;
+        }
+      }
+
+      modalEl.hidden = false;
+      requestAnimationFrame(() => modalEl.classList.add('is-open'));
+      document.body.style.overflow = 'hidden';
+      if (wasClosed && modalCloseBtn) {
+        modalCloseBtn.focus();
+      }
+    }
+
+    function closeModal() {
+      if (!modalEl || modalEl.hidden) return;
+      modalEl.classList.remove('is-open');
+      document.body.style.overflow = '';
+      setTimeout(() => {
+        if (!modalEl.classList.contains('is-open')) {
+          modalEl.hidden = true;
+          if (modalIframeEl) modalIframeEl.src = 'about:blank';
+          if (modalImgEl) modalImgEl.removeAttribute('src');
+        }
+      }, 220);
+      if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+        lastFocusedEl.focus();
+      }
+      modalIndex = -1;
+    }
+
+    function stepModal(delta) {
+      if (filteredCerts.length <= 1 || modalIndex === -1) return;
+      const next = (modalIndex + delta + filteredCerts.length) % filteredCerts.length;
+      openModal(next);
+    }
+
+    function hasCertListChanged(nextList) {
+      if (nextList.length !== allCerts.length) return true;
+      return nextList.some(
+        (c, i) => !allCerts[i] || allCerts[i].id !== c.id || allCerts[i].updatedAt !== c.updatedAt
+      );
+    }
+
+    async function syncFromDrive(forceRefresh = false) {
+      if (refreshBtn) refreshBtn.classList.add('is-spinning');
+      if (syncStatusEl) {
+        syncStatusEl.textContent = forceRefresh
+          ? 'Syncing latest files from Google Drive...'
+          : 'Checking Google Drive for updates...';
+      }
+
+      try {
+        if (!forceRefresh) {
+          const cachedRaw = sessionStorage.getItem(STORAGE_KEY);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (
+              cached &&
+              Date.now() - cached.savedAt < STORAGE_TTL_MS &&
+              Array.isArray(cached.certificates)
+            ) {
+              if (hasCertListChanged(cached.certificates) || allCerts.length === 0) {
+                allCerts = cached.certificates;
+                updateStats();
+                renderFilterChips();
+                applyFilterAndSort();
+              }
+              if (syncStatusEl) {
+                syncStatusEl.textContent = 'Synced with Google Drive · Click any certificate to inspect';
+              }
+              if (refreshBtn) refreshBtn.classList.remove('is-spinning');
+              return;
+            }
+          }
+        }
+
+        const url = forceRefresh ? `${API_URL}?refresh=1` : API_URL;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        if (!data || !data.ok || !Array.isArray(data.certificates)) {
+          throw new Error(data?.error || 'Invalid payload');
+        }
+
+        const changed = hasCertListChanged(data.certificates);
+        allCerts = data.certificates;
+        try {
+          sessionStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ savedAt: Date.now(), certificates: allCerts })
+          );
+        } catch {}
+
+        if (changed || forceRefresh || allCerts.length === 0) {
+          updateStats();
+          renderFilterChips();
+          applyFilterAndSort();
+        }
+        if (syncStatusEl) {
+          syncStatusEl.textContent = forceRefresh
+            ? `Updated · ${allCerts.length} certificates synced`
+            : 'Synced with Google Drive · Click any certificate to inspect';
+        }
+      } catch {
+        if (syncStatusEl) {
+          syncStatusEl.textContent =
+            allCerts.length > 0
+              ? 'Showing pre-loaded archive · Click any certificate to inspect'
+              : 'Unable to reach Google Drive right now. Please try Sync.';
+        }
+      } finally {
+        if (refreshBtn) refreshBtn.classList.remove('is-spinning');
+      }
+    }
+
+    filterBarEl?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cert-filter-chip');
+      if (!btn) return;
+      activeCategory = btn.dataset.category || 'all';
+      filterBarEl.querySelectorAll('.cert-filter-chip').forEach((chip) => {
+        const active = chip === btn;
+        chip.classList.toggle('is-active', active);
+        chip.setAttribute('aria-selected', String(active));
+      });
+      applyFilterAndSort();
+    });
+
+    searchInput?.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      if (searchClearBtn) searchClearBtn.hidden = searchQuery.length === 0;
+      applyFilterAndSort();
+    });
+
+    searchClearBtn?.addEventListener('click', () => {
+      if (!searchInput) return;
+      searchInput.value = '';
+      searchQuery = '';
+      searchClearBtn.hidden = true;
+      searchInput.focus();
+      applyFilterAndSort();
+    });
+
+    sortSelect?.addEventListener('change', () => {
+      sortMode = sortSelect.value;
+      applyFilterAndSort();
+    });
+
+    refreshBtn?.addEventListener('click', () => {
+      syncFromDrive(true);
+    });
+
+    resetFiltersBtn?.addEventListener('click', () => {
+      activeCategory = 'all';
+      searchQuery = '';
+      sortMode = 'newest';
+      if (searchInput) searchInput.value = '';
+      if (searchClearBtn) searchClearBtn.hidden = true;
+      if (sortSelect) sortSelect.value = 'newest';
+      renderFilterChips();
+      applyFilterAndSort();
+    });
+
+    gridEl?.addEventListener('click', (e) => {
+      const card = e.target.closest('.cert-archive-card');
+      if (!card) return;
+      const idx = Number(card.dataset.index);
+      if (!Number.isNaN(idx)) openModal(idx);
+    });
+
+    gridEl?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('.cert-archive-card');
+      if (!card) return;
+      e.preventDefault();
+      const idx = Number(card.dataset.index);
+      if (!Number.isNaN(idx)) openModal(idx);
+    });
+
+    modalCloseBtn?.addEventListener('click', closeModal);
+    modalBackdrop?.addEventListener('click', closeModal);
+    modalPrevBtn?.addEventListener('click', () => stepModal(-1));
+    modalNextBtn?.addEventListener('click', () => stepModal(1));
+
+    window.addEventListener('keydown', (e) => {
+      if (modalEl && !modalEl.hidden) {
+        if (e.key === 'Escape') closeModal();
+        else if (e.key === 'ArrowLeft') stepModal(-1);
+        else if (e.key === 'ArrowRight') stepModal(1);
+      } else if (
+        e.key === '/' &&
+        document.activeElement &&
+        !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)
+      ) {
+        e.preventDefault();
+        searchInput?.focus();
+      }
+    });
+
+    document.querySelectorAll('a[href^="#"]:not(.scroll-nav-link)').forEach((anchor) => {
+      anchor.addEventListener('click', (e) => {
+        const targetId = anchor.getAttribute('href');
+        if (targetId && targetId.length > 1) {
+          const target = document.querySelector(targetId);
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth' });
+          }
+        }
+      });
+    });
+
+    syncFromDrive(false);
+  })();
+</script>
